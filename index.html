@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vazifalarim</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--fg:var(--tg-theme-text-color,#17212b);--soft:var(--tg-theme-secondary-bg-color,#eef1f4);--btn:var(--tg-theme-button-color,#2481cc);--btnfg:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 16px;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+h1{margin:0;font-size:26px}
+#count{margin:4px 0 16px;opacity:.65}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;padding:12px;border:0;border-radius:10px;background:var(--soft);color:inherit;font:inherit}
+button{border:0;border-radius:10px;padding:0 16px;font:inherit;cursor:pointer}
+form button{background:var(--btn);color:var(--btnfg)}
+ul{list-style:none;padding:0;margin:16px 0}
+li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--soft)}
+li span{flex:1;overflow-wrap:anywhere}
+li.done span{text-decoration:line-through;opacity:.5}
+li input{width:22px;height:22px;accent-color:var(--btn)}
+li button{background:none;color:inherit;opacity:.5;font-size:22px}
+</style>
+</head>
+<body>
+<h1 id="hello">Vazifalarim</h1>
+<p id="count"></p>
+<form id="form">
+  <input type="text" id="text" placeholder="Yangi vazifa" autocomplete="off">
+  <button>Qo‘shish</button>
+</form>
+<ul id="list"></ul>
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const $ = id => document.getElementById(id);
+const name = tg?.initDataUnsafe?.user?.first_name;
+if (name) $('hello').textContent = 'Salom, ' + name;
+
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('tasks')) || []; } catch {}
+
+function render() {
+  try { localStorage.setItem('tasks', JSON.stringify(tasks)); } catch {}
+  $('list').replaceChildren(...tasks.map((t, i) => {
+    const li = document.createElement('li');
+    li.className = t.done ? 'done' : '';
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = t.done;
+    box.onchange = () => { t.done = box.checked; tg?.HapticFeedback?.selectionChanged(); render(); };
+    const span = document.createElement('span');
+    span.textContent = t.text;
+    const del = document.createElement('button');
+    del.textContent = '×'; del.ariaLabel = 'O‘chirish';
+    del.onclick = () => { tasks.splice(i, 1); render(); };
+    li.append(box, span, del);
+    return li;
+  }));
+  const left = tasks.filter(t => !t.done).length;
+  $('count').textContent = !tasks.length ? 'Birinchi vazifangizni yozing' : left ? left + ' ta vazifa qoldi' : 'Hammasi bajarildi';
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text) return;
+  tasks.push({ text, done: false });
+  $('text').value = '';
+  render();
+};
+render();
+</script>
+</body>
+</html>
